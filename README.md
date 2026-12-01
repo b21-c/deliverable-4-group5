@@ -1,10 +1,12 @@
 # deliverable-5-group5
 
 ## Product Expiration Tracker
-The Product Expiration Tracker is a web app that helps grocery stores, bakeries, and cafes track their product expriation dates. Employees can log products when deliveries arrive, see items that are about to expire, and record discarded items. Managers set warning periods for each product category and run expiration reports.
+The Product Expiration Tracker is a web app that helps grocery stores, bakeries, and cafes track their product expiration dates. Employees can log products when deliveries arrive, see items that are about to expire, and record discarded items. Managers set warning periods for each product category and run expiration reports.
 
 **Live App:** https://expiration-tracker-group5.onrender.com/index.html
+
 **Docker Hub** https://hub.docker.com/r/humasal/expiration-tracker/tags
+
 **Pull command:** docker pull humasal/expiration-tracker:1
 
 ## Technologies
