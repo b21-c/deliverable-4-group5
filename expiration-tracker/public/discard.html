@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Discard - Product Expiration Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+  <h2>Record discarded items</h2>
+  <p class="lead">Log anything you pull from the shelf so the waste report stays accurate.</p>
+
+  <form id="form" class="card" novalidate>
+    <div id="msg" class="msg" role="status"></div>
+
+    <label for="inventory_id">Product</label>
+    <select id="inventory_id" name="inventory_id" required></select>
+
+    <div class="row">
+      <div>
+        <label for="quantity">Quantity discarded</label>
+        <input id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" required>
+      </div>
+      <div>
+        <label for="reason">Reason</label>
+        <select id="reason" name="reason" required>
+          <option value="">Choose a reason</option>
+          <option>Expired</option>
+          <option>Damaged</option>
+          <option>Spoiled early</option>
+          <option>Recalled</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="discarded_by">Your name</label>
+    <input id="discarded_by" name="discarded_by" required>
+
+    <div class="actions"><button type="submit">Record discard</button></div>
+  </form>
+
+  <div class="card">
+    <h2 style="font-size:20px">Recent discards</h2>
+    <div id="log"></div>
+  </div>
+</main>
+<script src="app.js"></script>
+<script>
+const form = document.getElementById('form');
+
+async function loadProducts() {
+  const items = await api('/api/inventory');
+  document.getElementById('inventory_id').innerHTML =
+    '<option value="">Choose a product</option>' +
+    items.map((i) => `<option value="${i.inventory_id}">${esc(i.product_name)} - ${esc(i.store_location)} - exp ${fmtDate(i.expiration_date)} (${i.quantity_in_stock} left)</option>`).join('');
+}
+
+async function loadLog() {
+  const rows = await api('/api/discards');
+  const el = document.getElementById('log');
+  if (!rows.length) { el.innerHTML = '<p class="empty">No discards recorded yet.</p>'; return; }
+  el.innerHTML = `<table class="stack-mobile"><thead><tr><th>When</th><th>Product</th><th>Qty</th><th>Reason</th><th>By</th><th>Value</th></tr></thead><tbody>` +
+    rows.map((r) => `<tr>
+      <td data-label="When">${fmtDate(r.discarded_at)}</td>
+      <td data-label="Product">${esc(r.product_name)}</td>
+      <td data-label="Qty">${r.quantity}</td>
+      <td data-label="Reason">${esc(r.reason)}</td>
+      <td data-label="By">${esc(r.discarded_by)}</td>
+      <td data-label="Value">${money(r.value)}</td></tr>`).join('') + '</tbody></table>';
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(form).entries());
+  if (!body.inventory_id || !body.quantity || !body.reason || !body.discarded_by.trim()) {
+    return showMsg('msg', 'Please choose a product and fill in quantity, reason and your name.', 'err');
+  }
+  try {
+    await api('/api/discards', { method: 'POST', body });
+    showMsg('msg', 'Discard recorded.', 'ok');
+    form.reset();
+    await Promise.all([loadProducts(), loadLog()]);
+  } catch (err) {
+    showMsg('msg', err.message, 'err');
+  }
+});
+
+Promise.all([loadProducts(), loadLog()]).catch((err) => showMsg('msg', err.message, 'err'));
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expiring today - Product Expiration Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+  <h2>Expiring soon</h2>
+  <p class="lead">Products inside their category warning period, soonest first.</p>
+
+  <div class="stats">
+    <div class="stat"><b id="s-items">-</b><span>Items to check</span></div>
+    <div class="stat"><b id="s-units">-</b><span>Units</span></div>
+    <div class="stat"><b id="s-red">-</b><span>Expire today or earlier</span></div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div>
+        <label for="search">Search by name, category or location</label>
+        <input id="search" type="search" placeholder="e.g. milk, Bakery, Aisle 3">
+      </div>
+    </div>
+    <div id="list"></div>
+  </div>
+</main>
+<script src="app.js"></script>
+<script>
+let rows = [];
+
+function draw() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const shown = rows.filter((r) =>
+    !q || [r.product_name, r.category, r.store_location].some((v) => String(v).toLowerCase().includes(q)));
+  document.getElementById('s-items').textContent = shown.length;
+  document.getElementById('s-units').textContent = shown.reduce((s, r) => s + r.quantity_in_stock, 0);
+  document.getElementById('s-red').textContent = shown.filter((r) => r.days_left <= 0).length;
+  const el = document.getElementById('list');
+  if (!shown.length) {
+    el.innerHTML = '<p class="empty">Nothing is expiring soon. Nice work!</p>';
+    return;
+  }
+  el.innerHTML = `<table class="stack-mobile"><thead><tr>
+      <th>Product</th><th>Location</th><th>Qty</th><th>Expires</th><th>Status</th></tr></thead><tbody>` +
+    shown.map((r) => `<tr>
+      <td data-label="Product"><b>${esc(r.product_name)}</b><br><span class="lead">${esc(r.category)}</span></td>
+      <td data-label="Location">${esc(r.store_location)}</td>
+      <td data-label="Qty">${r.quantity_in_stock}</td>
+      <td data-label="Expires"><span class="exp-date">${fmtDate(r.expiration_date)}</span></td>
+      <td data-label="Status">${badge(r.days_left)}</td></tr>`).join('') + '</tbody></table>';
+}
+
+async function load() {
+  try {
+    rows = await api('/api/expiring');
+    draw();
+  } catch (e) {
+    document.getElementById('list').innerHTML = `<div class="msg show err">${esc(e.message)}</div>`;
+  }
+}
+document.getElementById('search').addEventListener('input', draw);
+load();
+</script>
+</body>
+</html>

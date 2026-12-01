@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warning periods - Product Expiration Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+  <h2>Warning periods</h2>
+  <p class="lead">Managers choose how many days before expiration each category starts showing on the expiring list.</p>
+
+  <div class="card">
+    <div id="msg" class="msg" role="status"></div>
+    <div id="list"></div>
+    <h2 style="font-size:20px;margin-top:24px">Add a category</h2>
+    <div class="row">
+      <div><label for="new-name">Category name</label><input id="new-name"></div>
+      <div><label for="new-days">Warning days</label><input id="new-days" type="number" min="0" max="60" value="3"></div>
+    </div>
+    <div class="actions"><button id="add" type="button">Add category</button></div>
+  </div>
+</main>
+<script src="app.js"></script>
+<script>
+async function load() {
+  const cats = await api('/api/categories');
+  document.getElementById('list').innerHTML = `<table class="stack-mobile"><thead><tr><th>Category</th><th>Warn this many days before</th><th></th></tr></thead><tbody>` +
+    cats.map((c) => `<tr>
+      <td data-label="Category"><b>${esc(c.category)}</b></td>
+      <td data-label="Days"><input type="number" min="0" max="60" value="${c.warning_days}" data-cat="${esc(c.category)}" aria-label="Warning days for ${esc(c.category)}" style="max-width:120px"></td>
+      <td><button type="button" class="secondary" data-save="${esc(c.category)}">Save</button></td></tr>`).join('') + '</tbody></table>';
+}
+
+async function save(cat, days) {
+  try {
+    await api(`/api/categories/${encodeURIComponent(cat)}`, { method: 'PUT', body: { warning_days: Number(days) } });
+    showMsg('msg', `${cat} set to ${days} days.`, 'ok');
+    await load();
+  } catch (e) {
+    showMsg('msg', e.message, 'err');
+  }
+}
+
+document.getElementById('list').addEventListener('click', (e) => {
+  const cat = e.target.dataset.save;
+  if (!cat) return;
+  const input = [...document.querySelectorAll('input[data-cat]')].find((i) => i.dataset.cat === cat);
+  save(cat, input.value);
+});
+
+document.getElementById('add').addEventListener('click', () => {
+  const name = document.getElementById('new-name').value.trim();
+  if (!name) return showMsg('msg', 'Enter a category name.', 'err');
+  save(name, document.getElementById('new-days').value).then(() => { document.getElementById('new-name').value = ''; });
+});
+
+load().catch((e) => showMsg('msg', e.message, 'err'));
+</script>
+</body>
+</html>

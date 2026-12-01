@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log delivery - Product Expiration Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+  <h2>Log a delivery</h2>
+  <p class="lead">Enter each product as it arrives so the system can warn you before it expires.</p>
+
+  <form id="form" class="card" novalidate>
+    <div id="msg" class="msg" role="status"></div>
+
+    <label for="product_name">Product name</label>
+    <input id="product_name" name="product_name" required autocomplete="off">
+
+    <div class="row">
+      <div>
+        <label for="category">Category</label>
+        <select id="category" name="category" required></select>
+      </div>
+      <div>
+        <label for="store_location">Shelf location</label>
+        <input id="store_location" name="store_location" placeholder="e.g. Cooler 2" required>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="quantity">Quantity</label>
+        <input id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" required>
+      </div>
+      <div>
+        <label for="expiration_date">Expiration date</label>
+        <input id="expiration_date" name="expiration_date" type="date" required>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="unit_price">Unit price <span class="opt">(optional)</span></label>
+        <input id="unit_price" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal">
+      </div>
+      <div>
+        <label for="brand">Brand <span class="opt">(optional)</span></label>
+        <input id="brand" name="brand">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="upc_barcode">Barcode <span class="opt">(optional)</span></label>
+        <input id="upc_barcode" name="upc_barcode" inputmode="numeric">
+      </div>
+      <div>
+        <label for="batch_number">Batch number <span class="opt">(optional)</span></label>
+        <input id="batch_number" name="batch_number">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="submit">Save product</button>
+      <button type="reset" class="secondary">Clear</button>
+    </div>
+  </form>
+</main>
+<script src="app.js"></script>
+<script>
+const form = document.getElementById('form');
+
+async function loadCategories() {
+  const cats = await api('/api/categories');
+  document.getElementById('category').innerHTML =
+    '<option value="">Choose a category</option>' +
+    cats.map((c) => `<option>${esc(c.category)}</option>`).join('');
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(form).entries());
+  if (!body.product_name.trim() || !body.category || !body.store_location.trim() ||
+      !body.quantity || !body.expiration_date) {
+    return showMsg('msg', 'Please fill in product, category, location, quantity and expiration date.', 'err');
+  }
+  try {
+    await api('/api/deliveries', { method: 'POST', body });
+    showMsg('msg', `Saved ${body.product_name}. It will appear on the expiring list when it is close to its date.`, 'ok');
+    form.reset();
+    document.getElementById('product_name').focus();
+  } catch (err) {
+    showMsg('msg', err.message, 'err');
+  }
+});
+
+loadCategories().catch((err) => showMsg('msg', err.message, 'err'));
+</script>
+</body>
+</html>
