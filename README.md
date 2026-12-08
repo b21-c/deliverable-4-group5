@@ -15,7 +15,7 @@ The Product Expiration Tracker is a web app that helps grocery stores, bakeries,
 
 ## The problem
 
-In our interviews, the stores we spoke with checked expiration dates by hand. Expired products were sometimes missed and stayed on the shelf, and stores had no clear record of how much they threw away. Indus Grocery estimated about **1,000aweek**inexpiredproductandClassicBakeryabout**500 a week**.
+In our interviews, the stores we spoke with checked expiration dates by hand. Expired products were sometimes missed and stayed on the shelf, and stores had no clear record of how much they threw away. 
 
 Our goal was a simple tool that:
 
